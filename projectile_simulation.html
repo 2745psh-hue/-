@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포물선 운동: 수평·연직 독립성 탐구 & 목표 맞추기 미션</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --accent: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  header h1 { font-size: 1.15rem; margin: 0; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge { background: rgba(59,130,246,0.2); color: #60a5fa; font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(59,130,246,0.4); }
+  .mode-tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  main { display: flex; flex: 1; padding: 16px; gap: 16px; max-width: 1400px; width: 100%; margin: 0 auto; }
+  .canvas-area { flex: 1; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .canvas-wrapper {
+    position: relative; background: #0b1120; border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden; flex: 1; min-height: 460px;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  .overlay-banner {
+    position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; pointer-events: none; gap: 10px; flex-wrap: wrap;
+  }
+  .mission-card {
+    background: rgba(30, 41, 59, 0.92); border: 1px solid var(--border); backdrop-filter: blur(6px);
+    padding: 10px 14px; border-radius: 10px; pointer-events: auto; max-width: 480px;
+  }
+  .stage-btns { display: flex; gap: 6px; margin-bottom: 6px; }
+  .stage-btn {
+    background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; font-weight: 600;
+  }
+  .stage-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+  .mission-desc { font-size: 0.85rem; color: #e2e8f0; line-height: 1.4; }
+  .feedback-toast {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border);
+    padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 0.95rem;
+    display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.5); white-space: nowrap;
+  }
+  .controls-bar {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.action {
+    padding: 8px 16px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; font-size: 0.9rem; transition: 0.15s;
+  }
+  .btn-launch { background: var(--success); color: #06281e; }
+  .btn-launch:hover { filter: brightness(1.1); }
+  .btn-pause { background: var(--accent); color: #271702; }
+  .btn-reset { background: #334155; color: var(--text); }
+  .btn-reset:hover { background: #475569; }
+  .toggles { display: flex; gap: 14px; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; }
+  .toggles label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .sidebar {
+    width: 340px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; display: flex; flex-direction: column; gap: 16px; flex-shrink: 0;
+  }
+  .section-title { font-size: 0.85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .slider-item { margin-bottom: 12px; }
+  .slider-header { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; }
+  .slider-val { font-weight: 700; color: #60a5fa; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+  .preset-row { display: flex; gap: 6px; margin-top: 4px; }
+  .preset-btn {
+    flex: 1; background: #0f172a; border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 0; border-radius: 6px; font-size: 0.78rem; cursor: pointer;
+  }
+  .preset-btn:hover { color: var(--text); border-color: #64748b; }
+  .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tele-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .tele-label { font-size: 0.75rem; color: var(--muted); }
+  .tele-val { font-size: 0.95rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .formula-box {
+    background: rgba(15, 23, 42, 0.7); border: 1px dashed var(--border); border-radius: 8px;
+    padding: 10px; font-size: 0.8rem; color: #cbd5e1; line-height: 1.5;
+  }
+  @media (max-width: 960px) {
+    main { flex-direction: column; }
+    .sidebar { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>포물선 운동 시뮬레이션 <span class="badge">물리교육과 수업 교구 프로토타입</span></h1>
+  <div class="mode-tabs">
+    <button class="tab-btn active" id="tabExplore" onclick="setMode('explore')">탐구 모드: 독립성 비교</button>
+    <button class="tab-btn" id="tabMission" onclick="setMode('mission')">미션 모드: 목표 맞추기</button>
+  </div>
+</header>
+
+<main>
+  <div class="canvas-area">
+    <div class="canvas-wrapper" id="canvasWrapper">
+      <canvas id="simCanvas"></canvas>
+      <div class="overlay-banner">
+        <div class="mission-card" id="exploreBanner">
+          <div style="font-weight:700; color:#60a5fa; margin-bottom:4px; font-size:0.9rem;">탐구 포인트: 수평 운동과 연직 운동의 독립성</div>
+          <div class="mission-desc">
+            연직 기준 공(노란색, 수평속도 0)과 포물선 공(파란색)이 동시에 발사됩니다.<br>
+            점선 가이드를 통해 <b>매 순간 두 공의 높이(y)가 일치</b>하는지 확인해 보세요.
+          </div>
+        </div>
+        <div class="mission-card" id="missionBanner" style="display:none;">
+          <div class="stage-btns">
+            <button class="stage-btn active" id="st1" onclick="setStage(1)">1단계: 수평 발사</button>
+            <button class="stage-btn" id="st2" onclick="setStage(2)">2단계: 경사 발사</button>
+            <button class="stage-btn" id="st3" onclick="setStage(3)">3단계: 장애물 넘기</button>
+          </div>
+          <div class="mission-desc" id="missionText"></div>
+        </div>
+      </div>
+      <div class="feedback-toast" id="feedbackToast"></div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="btn-group">
+        <button class="action btn-launch" onclick="launchSim()">발사 (Launch)</button>
+        <button class="action btn-pause" id="pauseBtn" onclick="togglePause()">일시정지</button>
+        <button class="action btn-reset" onclick="resetSim()">초기화</button>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" id="chkSlow"> 슬로우 모션 (0.25x)</label>
+        <label><input type="checkbox" id="chkVectors" checked> 속도 벡터 (vₓ, vᵧ)</label>
+        <label><input type="checkbox" id="chkStrobe" checked> 스트로보 잔상</label>
+        <label><input type="checkbox" id="chkRef" checked> 연직 기준 공 비교</label>
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div>
+      <div class="section-title">초기 조건 설정</div>
+      <div class="slider-item">
+        <div class="slider-header"><span>초기 높이 (h)</span><span class="slider-val" id="valH">20.0 m</span></div>
+        <input type="range" id="sliderH" min="0" max="30" step="0.5" value="20" oninput="onParamChange()">
+      </div>
+      <div class="slider-item">
+        <div class="slider-header"><span>초기 속력 (v₀)</span><span class="slider-val" id="valV">15.0 m/s</span></div>
+        <input type="range" id="sliderV" min="2" max="30" step="0.5" value="15" oninput="onParamChange()">
+      </div>
+      <div class="slider-item">
+        <div class="slider-header"><span>발사 각도 (θ)</span><span class="slider-val" id="valAng">0°</span></div>
+        <input type="range" id="sliderAng" min="-45" max="60" step="1" value="0" oninput="onParamChange()">
+      </div>
+      <div class="slider-item">
+        <div class="slider-header"><span>중력가속도 (g)</span><span class="slider-val" id="valG">9.8 m/s²</span></div>
+        <input type="range" id="sliderG" min="1.6" max="20" step="0.1" value="9.8" oninput="onParamChange()">
+        <div class="preset-row">
+          <button class="preset-btn" onclick="setGravity(9.8)">지구 (9.8)</button>
+          <button class="preset-btn" onclick="setGravity(1.62)">달 (1.62)</button>
+          <button class="preset-btn" onclick="setGravity(3.72)">화성 (3.72)</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">실시간 물리량 측정</div>
+      <div class="telemetry-grid">
+        <div class="tele-box"><div class="tele-label">경과 시간 (t)</div><div class="tele-val" id="telT">0.00 s</div></div>
+        <div class="tele-box"><div class="tele-label">수평 위치 (x)</div><div class="tele-val" id="telX">0.00 m</div></div>
+        <div class="tele-box"><div class="tele-label">연직 높이 (y)</div><div class="tele-val" id="telY">20.00 m</div></div>
+        <div class="tele-box"><div class="tele-label">속력 |v|</div><div class="tele-val" id="telSpeed">15.00 m/s</div></div>
+        <div class="tele-box"><div class="tele-label">수평 속도 (vₓ)</div><div class="tele-val" style="color:#38bdf8" id="telVx">15.00 m/s</div></div>
+        <div class="tele-box"><div class="tele-label">연직 속도 (vᵧ)</div><div class="tele-val" style="color:#fbbf24" id="telVy">0.00 m/s</div></div>
+      </div>
+    </div>
+
+    <div class="formula-box" id="summaryBox">
+      <b>예측 이론값 (공기저항 무시)</b><br>
+      • 예상 체공 시간: <span id="predT">2.02 s</span><br>
+      • 예상 수평 도달 거리: <span id="predR">30.30 m</span>
+    </div>
+  </aside>
+</main>
+
+<script>
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+let state = {
+  mode: 'explore',
+  stage: 1,
+  h: 20,
+  v0: 15,
+  angDeg: 0,
+  g: 9.8,
+  t: 0,
+  running: false,
+  paused: false,
+  finished: false,
+  strobes: [],
+  lastStrobeT: 0,
+  targetX: 30,
+  targetR: 2.0,
+  wall: null
+};
+
+const stages = {
+  1: {
+    h: 20, angDeg: 0, lockH: true, lockAng: true, targetX: 30.3, targetR: 2.0, wall: null,
+    desc: "<b>[1단계]</b> 높이 h = 20.0 m에서 수평(θ = 0°)으로 발사하여 <b>x = 30.3 m</b> 지점의 과녁을 맞히세요."
+  },
+  2: {
+    h: 10, angDeg: 30, lockH: true, lockAng: false, targetX: 42.0, targetR: 2.2, wall: null,
+    desc: "<b>[2단계]</b> 높이 h = 10.0 m에서 발사 속력과 각도를 조절해 <b>x = 42.0 m</b> 과녁을 명중시키세요."
+  },
+  3: {
+    h: 5, angDeg: 45, lockH: true, lockAng: false, targetX: 46.0, targetR: 2.2, wall: { x: 24.0, height: 18.0 },
+    desc: "<b>[3단계]</b> x = 24.0 m에 있는 <b>높이 18.0 m 벽</b>을 넘어 <b>x = 46.0 m</b> 과녁에 안착시키세요!"
+  }
+};
+
+function resizeCanvas() {
+  const rect = document.getElementById('canvasWrapper').getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById('tabExplore').classList.toggle('active', mode === 'explore');
+  document.getElementById('tabMission').classList.toggle('active', mode === 'mission');
+  document.getElementById('exploreBanner').style.display = mode === 'explore' ? 'block' : 'none';
+  document.getElementById('missionBanner').style.display = mode === 'mission' ? 'block' : 'none';
+  if (mode === 'mission') {
+    setStage(1);
+  } else {
+    document.getElementById('sliderH').disabled = false;
+    document.getElementById('sliderAng').disabled = false;
+    state.wall = null;
+    resetSim();
+  }
+}
+
+function setStage(num) {
+  state.stage = num;
+  [1,2,3].forEach(i => document.getElementById('st'+i).classList.toggle('active', i === num));
+  const cfg = stages[num];
+  state.h = cfg.h;
+  state.angDeg = cfg.angDeg;
+  state.g = 9.8;
+  state.targetX = cfg.targetX;
+  state.targetR = cfg.targetR;
+  state.wall = cfg.wall;
+
+  document.getElementById('sliderH').value = cfg.h;
+  document.getElementById('sliderH').disabled = cfg.lockH;
+  document.getElementById('sliderAng').value = cfg.angDeg;
+  document.getElementById('sliderAng').disabled = cfg.lockAng;
+  document.getElementById('sliderG').value = 9.8;
+  document.getElementById('missionText').innerHTML = cfg.desc;
+  onParamChange();
+}
+
+function setGravity(gVal) {
+  document.getElementById('sliderG').value = gVal;
+  onParamChange();
+}
+
+function onParamChange() {
+  state.h = parseFloat(document.getElementById('sliderH').value);
+  state.v0 = parseFloat(document.getElementById('sliderV').value);
+  state.angDeg = parseFloat(document.getElementById('sliderAng').value);
+  state.g = parseFloat(document.getElementById('sliderG').value);
+
+  document.getElementById('valH').textContent = state.h.toFixed(1) + ' m';
+  document.getElementById('valV').textContent = state.v0.toFixed(1) + ' m/s';
+  document.getElementById('valAng').textContent = state.angDeg + '°';
+  document.getElementById('valG').textContent = state.g.toFixed(2) + ' m/s²';
+  resetSim();
+}
+
+function getKinematics(t) {
+  const rad = state.angDeg * Math.PI / 180;
+  const vx0 = state.v0 * Math.cos(rad);
+  const vy0 = state.v0 * Math.sin(rad);
+  const x = vx0 * t;
+  const y = state.h + vy0 * t - 0.5 * state.g * t * t;
+  const vx = vx0;
+  const vy = vy0 - state.g * t;
+  return { x, y, vx, vy, vx0, vy0 };
+}
+
+function calcFlightTime() {
+  const rad = state.angDeg * Math.PI / 180;
+  const vy0 = state.v0 * Math.sin(rad);
+  const disc = vy0 * vy0 + 2 * state.g * state.h;
+  if (disc < 0) return 0;
+  return (vy0 + Math.sqrt(disc)) / state.g;
+}
+
+function resetSim() {
+  state.t = 0;
+  state.running = false;
+  state.paused = false;
+  state.finished = false;
+  state.strobes = [];
+  state.lastStrobeT = 0;
+  document.getElementById('pauseBtn').textContent = '일시정지';
+  hideToast();
+
+  const tFlight = calcFlightTime();
+  const rad = state.angDeg * Math.PI / 180;
+  const range = state.v0 * Math.cos(rad) * tFlight;
+  document.getElementById('predT').textContent = tFlight.toFixed(2) + ' s';
+  document.getElementById('predR').textContent = range.toFixed(2) + ' m';
+
+  updateTelemetry(0);
+  draw();
+}
+
+function launchSim() {
+  if (state.finished || state.t > 0) resetSim();
+  state.running = true;
+  state.paused = false;
+  state.strobes.push({ t: 0, ...getKinematics(0) });
+}
+
+function togglePause() {
+  if (!state.running) return;
+  state.paused = !state.paused;
+  document.getElementById('pauseBtn').textContent = state.paused ? '계속 재생' : '일시정지';
+}
+
+function showToast(msg, color) {
+  const el = document.getElementById('feedbackToast');
+  el.textContent = msg;
+  el.style.color = color;
+  el.style.borderColor = color;
+  el.style.display = 'block';
+}
+function hideToast() {
+  document.getElementById('feedbackToast').style.display = 'none';
+}
+
+function updateTelemetry(t) {
+  const k = getKinematics(t);
+  const yDisp = Math.max(0, k.y);
+  const speed = Math.hypot(k.vx, k.vy);
+  document.getElementById('telT').textContent = t.toFixed(2) + ' s';
+  document.getElementById('telX').textContent = k.x.toFixed(2) + ' m';
+  document.getElementById('telY').textContent = yDisp.toFixed(2) + ' m';
+  document.getElementById('telSpeed').textContent = speed.toFixed(2) + ' m/s';
+  document.getElementById('telVx').textContent = k.vx.toFixed(2) + ' m/s';
+  document.getElementById('telVy').textContent = k.vy.toFixed(2) + ' m/s';
+}
+
+let lastFrame = performance.now();
+function loop(now) {
+  const rawDt = Math.min((now - lastFrame) / 1000, 0.05);
+  lastFrame = now;
+
+  if (state.running && !state.paused && !state.finished) {
+    const scale = document.getElementById('chkSlow').checked ? 0.25 : 1.0;
+    const prevK = getKinematics(state.t);
+    state.t += rawDt * scale;
+    const currK = getKinematics(state.t);
+
+    if (state.t - state.lastStrobeT >= 0.2) {
+      state.strobes.push({ t: state.t, ...currK });
+      state.lastStrobeT = state.t;
+    }
+
+    // Wall collision check in mission mode
+    if (state.mode === 'mission' && state.wall) {
+      const wx = state.wall.x;
+      if (prevK.x <= wx && currK.x >= wx) {
+        const ratio = (wx - prevK.x) / (currK.x - prevK.x || 1);
+        const yAtWall = prevK.y + ratio * (currK.y - prevK.y);
+        if (yAtWall <= state.wall.height) {
+          state.finished = true;
+          state.running = false;
+          showToast(`충돌! 벽(높이 ${state.wall.height}m)에 부딪혔습니다. 각도나 속력을 높여보세요.`, '#ef4444');
+        }
+      }
+    }
+
+    // Ground landing check
+    if (!state.finished && currK.y <= 0) {
+      const tExact = calcFlightTime();
+      state.t = tExact;
+      state.finished = true;
+      state.running = false;
+      const finalK = getKinematics(tExact);
+      state.strobes.push({ t: tExact, ...finalK });
+
+      if (state.mode === 'mission') {
+        const err = finalK.x - state.targetX;
+        if (Math.abs(err) <= state.targetR) {
+          showToast(`명중 성공! (도달 거리: ${finalK.x.toFixed(2)} m, 오차: ${err >= 0 ? '+' : ''}${err.toFixed(2)} m)`, '#10b981');
+        } else {
+          showToast(`아쉽습니다! 목표까지 오차 ${err >= 0 ? '+' : ''}${err.toFixed(2)} m`, '#f59e0b');
+        }
+      }
+    }
+    updateTelemetry(state.t);
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function drawArrow(x1, y1, x2, y2, color, label) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return;
+  const ang = Math.atan2(dy, dx);
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 8 * Math.cos(ang - 0.4), y2 - 8 * Math.sin(ang - 0.4));
+  ctx.lineTo(x2 - 8 * Math.cos(ang + 0.4), y2 - 8 * Math.sin(ang + 0.4));
+  ctx.closePath();
+  ctx.fill();
+
+  if (label) {
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(label, x2 + 6, y2 + 4);
+  }
+  ctx.restore();
+}
+
+function draw() {
+  const w = canvas.width / window.devicePixelRatio;
+  const h = canvas.height / window.devicePixelRatio;
+  ctx.clearRect(0, 0, w, h);
+
+  const marginLeft = 65;
+  const marginBottom = 45;
+  const maxWorldX = 60;
+  const maxWorldY = 38;
+  const scaleX = (w - marginLeft - 30) / maxWorldX;
+  const scaleY = (h - marginBottom - 65) / maxWorldY;
+  const scale = Math.min(scaleX, scaleY);
+
+  const toPxX = (wx) => marginLeft + wx * scale;
+  const toPxY = (wy) => (h - marginBottom) - wy * scale;
+
+  // Grid lines
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = '#64748b';
+  for (let gx = 0; gx <= maxWorldX; gx += 5) {
+    const px = toPxX(gx);
+    ctx.beginPath(); ctx.moveTo(px, 20); ctx.lineTo(px, h - marginBottom); ctx.stroke();
+    if (gx % 10 === 0) ctx.fillText(gx + 'm', px - 10, h - marginBottom + 18);
+  }
+  for (let gy = 0; gy <= maxWorldY; gy += 5) {
+    const py = toPxY(gy);
+    ctx.beginPath(); ctx.moveTo(marginLeft, py); ctx.lineTo(w - 20, py); ctx.stroke();
+    if (gy % 10 === 0) ctx.fillText(gy + 'm', marginLeft - 34, py + 4);
+  }
+
+  // Ground
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, h - marginBottom, w, marginBottom);
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, h - marginBottom); ctx.lineTo(w, h - marginBottom); ctx.stroke();
+
+  // Launch tower / platform
+  const startPxX = toPxX(0);
+  const startPxY = toPxY(state.h);
+  if (state.h > 0) {
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(startPxX - 24, startPxY, 24, (h - marginBottom) - startPxY);
+    ctx.strokeStyle = '#64748b';
+    ctx.strokeRect(startPxX - 24, startPxY, 24, (h - marginBottom) - startPxY);
+  }
+
+  // Mission Target & Obstacle
+  if (state.mode === 'mission') {
+    const tx = toPxX(state.targetX);
+    const ty = toPxY(0);
+    const tr = state.targetR * scale;
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.25)';
+    ctx.fillRect(tx - tr, ty - 10, tr * 2, 10);
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(tx - tr, ty - 2); ctx.lineTo(tx + tr, ty - 2); ctx.stroke();
+    ctx.fillStyle = '#10b981';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(`목표 (${state.targetX}m)`, tx - 28, ty + 16);
+
+    if (state.wall) {
+      const wx = toPxX(state.wall.x);
+      const wy = toPxY(state.wall.height);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(wx - 5, wy, 10, ty - wy);
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText(`벽 (${state.wall.height}m)`, wx - 22, wy - 6);
+    }
+  }
+
+  // Aim preview line when idle
+  if (!state.running && state.t === 0) {
+    const rad = state.angDeg * Math.PI / 180;
+    const len = Math.min(state.v0 * 2.5, 70);
+    drawArrow(startPxX, startPxY, startPxX + len * Math.cos(rad), startPxY - len * Math.sin(rad), '#94a3b8', `v₀=${state.v0}m/s`);
+  }
+
+  const showStrobe = document.getElementById('chkStrobe').checked;
+  const showRef = document.getElementById('chkRef').checked && state.mode === 'explore';
+  const showVectors = document.getElementById('chkVectors').checked;
+
+  // Stroboscopic trail & horizontal alignment lines
+  if (showStrobe && state.strobes.length > 0) {
+    state.strobes.forEach(pt => {
+      const px = toPxX(pt.x);
+      const py = toPxY(Math.max(0, pt.y));
+      if (showRef) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.beginPath(); ctx.moveTo(startPxX, py); ctx.lineTo(px, py); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+        ctx.beginPath(); ctx.arc(startPxX, py, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  // Current balls
+  const curr = getKinematics(state.t);
+  const currPxX = toPxX(curr.x);
+  const currPxY = toPxY(Math.max(0, curr.y));
+
+  if (showRef) {
+    // Dashed guide between current vertical ref ball and projectile ball
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(startPxX, currPxY); ctx.lineTo(currPxX, currPxY); ctx.stroke();
+    ctx.restore();
+
+    // Vertical reference ball (vx = 0)
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(startPxX, currPxY, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  // Main projectile ball
+  ctx.fillStyle = '#3b82f6';
+  ctx.beginPath(); ctx.arc(currPxX, currPxY, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+  // Velocity component vectors
+  if (showVectors && (state.running || state.t > 0)) {
+    const vScale = 2.4;
+    drawArrow(currPxX, currPxY, currPxX + curr.vx * vScale, currPxY, '#38bdf8', 'vₓ');
+    drawArrow(currPxX, currPxY, currPxX, currPxY - curr.vy * vScale, '#fbbf24', 'vᵧ');
+  }
+}
+
+resizeCanvas();
+onParamChange();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
